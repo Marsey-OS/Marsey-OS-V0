@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Purrtection Antivirus: a small front end for ClamAV."""
+import os, subprocess, sys
+
+QUARANTINE = os.path.expanduser("~/.local/share/purrtection/quarantine")
+
+def update_signatures():
+    subprocess.call(["systemctl", "stop", "clamav-freshclam"])
+    rc = subprocess.call(["freshclam"])
+    subprocess.call(["systemctl", "start", "clamav-freshclam"])
+    return rc
+
+if len(sys.argv) > 1:
+    if sys.argv[1] == "--update-signatures":
+        sys.exit(update_signatures())
+    if sys.argv[1] == "--scan" and len(sys.argv) > 2:
+        os.makedirs(QUARANTINE, exist_ok=True)
+        sys.exit(subprocess.call(["clamscan", "-r", "-i", "--move=" + QUARANTINE, sys.argv[2]]))
+    print("usage: purrtection [--update-signatures | --scan PATH]")
+    sys.exit(1)
+
+from PyQt5.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
+                             QPlainTextEdit, QFileDialog, QLabel)
+from PyQt5.QtCore import QProcess
+
+class Win(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Purrtection Antivirus")
+        self.resize(620, 420)
+        self.setStyleSheet("QWidget{background:#fff;color:#222} QPushButton{background:#F28C28;color:#fff;"
+                           "border:0;border-radius:6px;padding:8px 14px} QPushButton:disabled{background:#ccc}")
+        lay = QVBoxLayout(self)
+        lay.addWidget(QLabel("🐾 <b>Purrtection Antivirus</b>: infected files are moved to a quarantine folder"))
+        row = QHBoxLayout()
+        self.btns = []
+        for text, fn in [("Quick scan (Home)", self.quick), ("Scan a folder…", self.pick),
+                         ("Update signatures", self.update)]:
+            b = QPushButton(text); b.clicked.connect(fn); row.addWidget(b); self.btns.append(b)
+        lay.addLayout(row)
+        self.out = QPlainTextEdit(); self.out.setReadOnly(True); lay.addWidget(self.out)
+        self.proc = QProcess(self)
+        self.proc.readyReadStandardOutput.connect(lambda: self.out.appendPlainText(
+            bytes(self.proc.readAllStandardOutput()).decode(errors="replace").rstrip()))
+        self.proc.readyReadStandardError.connect(lambda: self.out.appendPlainText(
+            bytes(self.proc.readAllStandardError()).decode(errors="replace").rstrip()))
+        self.proc.finished.connect(self.done)
+
+    def run(self, prog, args):
+        for b in self.btns: b.setDisabled(True)
+        self.out.appendPlainText("— started —")
+        self.proc.start(prog, args)
+
+    def done(self, code, _):
+        for b in self.btns: b.setDisabled(False)
+        self.out.appendPlainText("— finished: %s —" % ("clean ✅" if code == 0 else
+                                  "threats found, quarantined ⚠️" if code == 1 else "error (code %d)" % code))
+
+    def scan(self, path):
+        os.makedirs(QUARANTINE, exist_ok=True)
+        self.run("clamscan", ["-r", "-i", "--move=" + QUARANTINE, path])
+
+    def quick(self): self.scan(os.path.expanduser("~"))
+    def pick(self):
+        d = QFileDialog.getExistingDirectory(self, "Choose a folder to scan")
+        if d: self.scan(d)
+    def update(self): self.run("pkexec", ["/usr/local/bin/purrtection", "--update-signatures"])
+
+app = QApplication(sys.argv)
+w = Win(); w.show()
+sys.exit(app.exec_())

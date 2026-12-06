@@ -1,0 +1,1 @@
+deb [signed-by=/usr/share/keyrings/protonvpn-archive-keyring.asc] https://repo.protonvpn.com/debian stable main

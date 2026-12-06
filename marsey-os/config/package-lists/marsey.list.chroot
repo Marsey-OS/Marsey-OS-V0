@@ -1,0 +1,87 @@
+# ---- base / boot ----
+live-boot
+live-config
+live-config-systemd
+linux-image-amd64
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed
+efibootmgr
+cryptsetup
+cryptsetup-initramfs
+sudo
+pkexec
+curl
+gnupg
+ca-certificates
+fwupd
+# ---- CPU / GPU / Wi-Fi firmware and drivers ----
+amd64-microcode
+intel-microcode
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-misc-nonfree
+firmware-amd-graphics
+libgl1-mesa-dri
+mesa-vulkan-drivers
+nvidia-detect
+# ---- networking ----
+network-manager
+wpasupplicant
+wireless-regdb
+systemd-resolved
+plasma-nm
+# ---- minimal KDE Plasma desktop ----
+sddm
+sddm-theme-breeze
+plasma-desktop
+plasma-workspace
+kwin-wayland
+kwin-x11
+xwayland
+systemsettings
+kscreen
+powerdevil
+plasma-pa
+bluedevil
+breeze
+breeze-gtk-theme
+xdg-desktop-portal-kde
+kde-config-sddm
+polkit-kde-agent-1
+kio-extras
+dolphin
+konsole
+ark
+plasma-discover
+plasma-discover-backend-flatpak
+flatpak
+pipewire
+pipewire-pulse
+wireplumber
+libspa-0.2-bluetooth
+fonts-noto-core
+fonts-noto-color-emoji
+# ---- installer ----
+calamares
+calamares-settings-debian
+# ---- privacy / security ----
+apparmor
+apparmor-profiles
+ufw
+clamav
+clamav-freshclam
+python3-pyqt5
+# ---- apps ----
+firefox-esr
+torbrowser-launcher
+telegram-desktop
+mullvad-vpn
+proton-vpn-gnome-desktop
+codium
+wine
+wine64
+libwine
+fonts-wine

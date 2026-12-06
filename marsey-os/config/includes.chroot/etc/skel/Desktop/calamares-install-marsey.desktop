@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Install Marsey OS
+Exec=pkexec calamares
+Icon=marsey-os
+Categories=System;

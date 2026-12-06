@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+# anything that phones home or just wastes RAM
+apt-get purge -y --auto-remove popularity-contest reportbug apport whoopsie \
+  tracker tracker-miners baloo-kf6 akonadi-server kdeconnect 2>/dev/null || true
+# no background indexer / daemons we don't want
+systemctl disable ModemManager.service avahi-daemon.service cups.service bluetooth.service 2>/dev/null || true
+# rebrand (keep ID=debian so tools keep working)
+sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="Marsey OS"/; s/^NAME=.*/NAME="Marsey OS"/' /etc/os-release
+echo "Marsey OS \\n \\l" > /etc/issue
+echo marsey-os > /etc/hostname
+
+# "cat update / install / open ..." in interactive shells only (system scripts keep the real cat)
+cat >> /etc/bash.bashrc <<'BASHRC'
+
+cat() {
+  case "$1" in
+    update|install|remove|search|open|drivers) /usr/local/bin/marsey-cat "$@" ;;
+    *) command cat "$@" ;;
+  esac
+}
+BASHRC

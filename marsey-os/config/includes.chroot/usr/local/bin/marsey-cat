@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Marsey OS helper behind the "cat update/install/open/..." commands (see /etc/bash.bashrc).
+REAL_CAT=/usr/bin/cat
+say() { printf '\e[38;5;208m🐾 %s\e[0m\n' "$*"; }
+SUDO=""; [ "$(id -u)" -eq 0 ] || SUDO=sudo
+
+# friendly names -> Flatpak IDs (everything else is looked up in apt, then Flathub)
+declare -A ALIAS=(
+  [steam]=com.valvesoftware.Steam
+  [discord]=com.discordapp.Discord
+  [spotify]=com.spotify.Client
+  [vlc]=org.videolan.VLC
+  [obs]=com.obsproject.Studio
+)
+
+cmd_update() {
+  say "Updating system packages..."
+  $SUDO apt-get update && $SUDO apt-get -y full-upgrade || return 1
+  if command -v flatpak >/dev/null; then say "Updating Flatpak apps..."; flatpak update -y; fi
+  if command -v fwupdmgr >/dev/null; then
+    say "Checking firmware..."
+    $SUDO fwupdmgr refresh --force >/dev/null 2>&1
+    $SUDO fwupdmgr update -y --no-reboot-check 2>/dev/null || true
+  fi
+  command -v purrtection >/dev/null && { say "Updating virus signatures..."; $SUDO purrtection --update-signatures; }
+  $SUDO apt-get -y autoremove --purge
+  say "All done. Everything is up to date."
+}
+
+cmd_install() {
+  [ $# -ge 1 ] || { echo "usage: cat install <name>..."; return 1; }
+  for pkg in "$@"; do
+    if [ -n "${ALIAS[$pkg]:-}" ]; then
+      say "Installing $pkg (Flatpak)..."; flatpak install -y flathub "${ALIAS[$pkg]}"
+    elif apt-cache show "$pkg" >/dev/null 2>&1; then
+      say "Installing $pkg..."; $SUDO apt-get install -y "$pkg"
+    elif command -v flatpak >/dev/null && flatpak search "$pkg" 2>/dev/null | grep -qi "$pkg"; then
+      say "Installing $pkg (Flatpak)..."; flatpak install -y flathub "$pkg"
+    else
+      echo "Couldn't find '$pkg'. Try: cat search $pkg"
+    fi
+  done
+}
+
+cmd_remove() {
+  [ $# -ge 1 ] || { echo "usage: cat remove <name>..."; return 1; }
+  for pkg in "$@"; do
+    if [ -n "${ALIAS[$pkg]:-}" ]; then flatpak uninstall -y "${ALIAS[$pkg]}"
+    elif dpkg -s "$pkg" >/dev/null 2>&1; then $SUDO apt-get remove --purge -y "$pkg"
+    else flatpak uninstall -y "$pkg"; fi
+  done
+}
+
+cmd_search() {
+  [ $# -ge 1 ] || { echo "usage: cat search <term>"; return 1; }
+  apt-cache search "$1"
+  command -v flatpak >/dev/null && flatpak search "$1"
+}
+
+cmd_open() {
+  [ $# -ge 1 ] || { echo "usage: cat open <app-or-file>"; return 1; }
+  target="$*"
+  if [ -e "$target" ]; then
+    nohup xdg-open "$target" >/dev/null 2>&1 &
+  elif command -v "$target" >/dev/null 2>&1; then
+    nohup "$target" >/dev/null 2>&1 &
+  else
+    d=$(grep -rli --include=*.desktop "^Name=$target" /usr/share/applications \
+        "$HOME/.local/share/applications" /var/lib/flatpak/exports/share/applications 2>/dev/null | head -n1)
+    if [ -n "$d" ]; then
+      nohup gtk-launch "$(basename "$d" .desktop)" >/dev/null 2>&1 &
+    else
+      echo "Couldn't find '$target'."; return 1
+    fi
+  fi
+}
+
+cmd_drivers() {
+  say "Checking your graphics card..."
+  if lspci | grep -qi nvidia; then
+    say "Nvidia GPU found: installing the recommended Nvidia driver..."
+    $SUDO apt-get install -y nvidia-driver firmware-misc-nonfree && say "Reboot to finish."
+  elif lspci | grep -Eqi 'amd|ati'; then
+    say "AMD GPU found: drivers are already built in (Mesa + amdgpu). Nothing to do."
+  else
+    say "No Nvidia/AMD GPU detected: using the built-in Mesa drivers."
+  fi
+}
+
+cmd_help() {
+  $REAL_CAT <<'HELP'
+Marsey OS commands
+  cat update           update system, apps, firmware and virus signatures
+  cat install <name>   install an app (e.g. cat install steam)
+  cat remove <name>    remove an app
+  cat search <term>    search for apps
+  cat open <name|file> open an app or a file
+  cat drivers          install graphics drivers if your PC needs them
+(Anything else works like the normal cat file viewer.)
+HELP
+}
+
+case "${1:-}" in
+  update)  shift; cmd_update  "$@" ;;
+  install) shift; cmd_install "$@" ;;
+  remove)  shift; cmd_remove  "$@" ;;
+  search)  shift; cmd_search  "$@" ;;
+  open)    shift; cmd_open    "$@" ;;
+  drivers) shift; cmd_drivers "$@" ;;
+  --marsey-help) cmd_help ;;
+  *) exec "$REAL_CAT" "$@" ;;
+esac

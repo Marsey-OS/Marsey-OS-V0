@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Purrtection Antivirus
+Comment=Scan for viruses and malware
+Exec=/usr/local/bin/purrtection
+Icon=security-high
+Categories=System;Security;

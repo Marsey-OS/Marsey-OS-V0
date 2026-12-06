@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+FLAG="$HOME/.config/marsey/first-login-done"
+[ -e "$FLAG" ] && exit 0
+mkdir -p "$(dirname "$FLAG")"
+sleep 5   # let plasmashell finish starting
+plasma-apply-colorscheme BreezeLight >/dev/null 2>&1
+busctl --user call org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell evaluateScript s "$(cat /usr/share/marsey/layout.js)"
+touch "$FLAG"

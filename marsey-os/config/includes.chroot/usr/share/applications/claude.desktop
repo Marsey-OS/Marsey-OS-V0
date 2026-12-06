@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Claude
+Comment=Claude in its own window (no AI is built into Marsey OS itself)
+Exec=firefox-esr --new-window https://claude.ai
+Icon=applications-internet
+Categories=Network;Utility;
